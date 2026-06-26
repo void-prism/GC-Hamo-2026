@@ -1,0 +1,23 @@
+[Unit]
+Description=Camera Stream Receiver
+# Wait for the SPI display to initialize and the network to be ready
+After=tft-setup.service network-online.target
+Wants=network-online.target
+Requires=tft-setup.service
+
+[Service]
+Type=simple
+User=root
+# Grants ffmpeg access to the framebuffer hardware graphics group
+Group=video
+DeviceAllow=/dev/fb1 rw
+
+# The optimized streaming command
+ExecStart=/usr/bin/ffmpeg -hide_banner -loglevel error -buffer_size 393216 -i "udp://0.0.0.0:8000?listen=1&timeout=0" -vf "transpose=1,format=rgb565le" -f fbdev /dev/fb1
+
+# Auto-restart if the connection drops or the driver blinks when WiFi spikes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
